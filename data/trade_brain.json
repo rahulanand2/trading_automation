@@ -1,0 +1,13 @@
+{
+  "trades": [],
+  "pair_stats": {},
+  "strategy_stats": {},
+  "regime_stats": {},
+  "hour_stats": {},
+  "breakout_thresh": {},
+  "quarantine": {},
+  "total_trades": 0,
+  "total_wins": 0,
+  "total_pnl": 0.0,
+  "saved_at": "2026-03-03T15:00:00.000000+00:00"
+}

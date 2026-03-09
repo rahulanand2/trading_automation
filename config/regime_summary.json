@@ -1,0 +1,26 @@
+{
+  "BTC-USD": {
+    "BULL_TREND": 3771,
+    "BEAR_TREND": 3559,
+    "HIGH_VOL_CHOP": 1646,
+    "LOW_VOL_RANGE": 2887,
+    "TRANSITION": 5464,
+    "current": "TRANSITION"
+  },
+  "ETH-USD": {
+    "BULL_TREND": 3318,
+    "BEAR_TREND": 5550,
+    "HIGH_VOL_CHOP": 830,
+    "LOW_VOL_RANGE": 1920,
+    "TRANSITION": 5708,
+    "current": "TRANSITION"
+  },
+  "SOL-USD": {
+    "BULL_TREND": 4196,
+    "BEAR_TREND": 4997,
+    "HIGH_VOL_CHOP": 602,
+    "LOW_VOL_RANGE": 1118,
+    "TRANSITION": 6402,
+    "current": "TRANSITION"
+  }
+}

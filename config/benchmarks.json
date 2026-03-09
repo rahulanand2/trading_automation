@@ -1,0 +1,41 @@
+{
+  "BTC-USD": {
+    "total_return_pct": 18.39,
+    "annualised_return_pct": 8.81,
+    "sharpe_ratio": 0.323,
+    "sortino_ratio": 0.489,
+    "calmar_ratio": 0.177,
+    "max_drawdown_pct": -49.65,
+    "period_start": "2024-02-27",
+    "period_end": "2026-02-27",
+    "years": 2.0,
+    "start_price": 56920.09,
+    "end_price": 67388.68
+  },
+  "ETH-USD": {
+    "total_return_pct": -37.88,
+    "annualised_return_pct": -21.19,
+    "sharpe_ratio": -0.03,
+    "sortino_ratio": -0.047,
+    "calmar_ratio": -0.332,
+    "max_drawdown_pct": -63.8,
+    "period_start": "2024-02-27",
+    "period_end": "2026-02-27",
+    "years": 2.0,
+    "start_price": 3243.84,
+    "end_price": 2015.03
+  },
+  "SOL-USD": {
+    "total_return_pct": -24.35,
+    "annualised_return_pct": -13.03,
+    "sharpe_ratio": 0.182,
+    "sortino_ratio": 0.294,
+    "calmar_ratio": -0.185,
+    "max_drawdown_pct": -70.27,
+    "period_start": "2024-02-28",
+    "period_end": "2026-02-27",
+    "years": 2.0,
+    "start_price": 114.27,
+    "end_price": 86.45
+  }
+}

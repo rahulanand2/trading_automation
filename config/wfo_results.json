@@ -1,0 +1,50 @@
+{
+  "BTC-USD": {
+    "windows": 7,
+    "oos_sharpe_mean": -1.6431723101777986,
+    "oos_profitable_pct": 42.857142857142854,
+    "overfitting_detected": false,
+    "monte_carlo_95th_dd": 5.552585513993454,
+    "best_params": {
+      "macd_fast": 8,
+      "macd_slow": 21,
+      "ema_fast": 20,
+      "confirmation_window": 24,
+      "min_atr_ratio": 0.5,
+      "max_volume_ratio": 1.5
+    },
+    "passed": false
+  },
+  "ETH-USD": {
+    "windows": 7,
+    "oos_sharpe_mean": 2.9113980628324043,
+    "oos_profitable_pct": 28.57142857142857,
+    "overfitting_detected": false,
+    "monte_carlo_95th_dd": 1.895287953901959,
+    "best_params": {
+      "macd_fast": 8,
+      "macd_slow": 21,
+      "ema_fast": 20,
+      "confirmation_window": 6,
+      "min_atr_ratio": 0.5,
+      "max_volume_ratio": 1.5
+    },
+    "passed": "False"
+  },
+  "SOL-USD": {
+    "windows": 7,
+    "oos_sharpe_mean": 147.3739091535136,
+    "oos_profitable_pct": 71.42857142857143,
+    "overfitting_detected": false,
+    "monte_carlo_95th_dd": 2.049398850819896,
+    "best_params": {
+      "macd_fast": 8,
+      "macd_slow": 21,
+      "ema_fast": 20,
+      "confirmation_window": 6,
+      "min_atr_ratio": 0.5,
+      "max_volume_ratio": 1.5
+    },
+    "passed": "True"
+  }
+}
