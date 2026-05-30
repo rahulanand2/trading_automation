@@ -80,18 +80,16 @@ class Position:
 
 def make_tp_targets(tp_pct: float = 0.09) -> list[dict]:
     """
-    Default 4-level TP targets (3Commas style).
-    Closes portions of the position at escalating price levels:
-      TP1: 33% of tp_pct → close 40%
-      TP2: 67% of tp_pct → close 30%
-      TP3: 100% of tp_pct → close 20%
-      TP4: trailing from tp_pct → close remaining 10%
+    3-level TP targets — v12 widened to avoid fee-negative partial closes.
+    With 9% TP and 3% SL:
+      TP1: 50% of tp_pct (4.5%) → close 50%  [1.5:1 R:R per partial]
+      TP2: 100% of tp_pct (9.0%) → close 30%  [3:1 R:R]
+      TP3: trailing from tp_pct → close remaining 20%  [let winners run]
     """
     return [
-        {"pct": tp_pct * 0.33, "portion": 0.40, "hit": False, "trailing": False},
-        {"pct": tp_pct * 0.67, "portion": 0.30, "hit": False, "trailing": False},
-        {"pct": tp_pct,        "portion": 0.20, "hit": False, "trailing": False},
-        {"pct": tp_pct,        "portion": 0.10, "hit": False, "trailing": True,
+        {"pct": tp_pct * 0.50, "portion": 0.50, "hit": False, "trailing": False},
+        {"pct": tp_pct,        "portion": 0.30, "hit": False, "trailing": False},
+        {"pct": tp_pct,        "portion": 0.20, "hit": False, "trailing": True,
          "trail_deviation_pct": 0.02, "trail_peak": 0.0, "trail_active": False},
     ]
 
@@ -220,9 +218,28 @@ class PaperPortfolio:
         Called on every tick. Ratchets the stop loss toward price
         as the trade moves in our favor. Never moves SL backward.
         Uses dynamic vol thresholds when available, falls back to class constants.
+
+        MULTI-TP GUARD: When tp_targets are active, skip position-level
+        trailing until TP1 has been hit. After TP1, skip while fixed TPs
+        remain — the multi-TP system's own TP4 trailing handles the runner.
+        This prevents the trailing stop from killing trades before TP1.
         """
         if pos.entry_price == 0:
             return
+
+        # Multi-TP guard: let the multi-TP system handle exits
+        if pos.tp_targets:
+            tp1_hit = pos.tp_targets[0].get("hit", False)
+            if not tp1_hit:
+                # TP1 not yet hit: skip ALL trailing/breakeven logic.
+                # Position protected by original SL + wick timeout only.
+                return
+            # TP1 hit: check if any fixed (non-trailing) TPs remain
+            next_unhit = next((t for t in pos.tp_targets if not t["hit"]), None)
+            if next_unhit and not next_unhit.get("trailing", False):
+                # Fixed TPs still pending — don't trail, let price reach them.
+                # Breakeven already locked by _partial_close at TP1 hit.
+                return
 
         # Get dynamic thresholds or use class constants
         breakeven_pct = self.BREAKEVEN_TRIGGER_PCT
@@ -408,15 +425,17 @@ class PaperPortfolio:
             if val > self._peak:
                 self._peak = val
 
-            # Feature 4: Move SL to breakeven after TP1 hit
+            # Feature 4: Move SL to breakeven (+ fee buffer) after TP1 hit
             if tp_idx == 0 and not pos.breakeven_locked:
+                fee_buffer = pos.entry_price * self.MAKER_FEE_RATE * 2  # cover entry+exit fee
                 if pos.direction == 1:
-                    new_sl = max(pos.stop_loss, pos.entry_price)
+                    new_sl = max(pos.stop_loss, pos.entry_price + fee_buffer)
                 else:
-                    new_sl = min(pos.stop_loss, pos.entry_price)
+                    new_sl = min(pos.stop_loss, pos.entry_price - fee_buffer)
                 pos.stop_loss = new_sl
                 pos.breakeven_locked = True
-                log.info(f"  SL→BREAKEVEN {pos.id} {pos.pair} after TP1 hit")
+                log.info(f"  SL→BREAKEVEN {pos.id} {pos.pair} after TP1 hit "
+                         f"(+fee buffer ${fee_buffer:,.4f})")
 
             # Audit trail
             partial_record = {

@@ -21,6 +21,8 @@ from collections import defaultdict, deque
 from datetime import datetime, timezone
 from typing import Optional
 
+from execution.paper_portfolio import make_tp_targets
+
 log = logging.getLogger("breakout_detector")
 
 
@@ -49,7 +51,7 @@ class BreakoutDetector:
     # ── Regime-direction rules ──────────────────────────────────────
     # Only skip TRANSITIONING (0W/5L historically).
     # Allow both directions in all other regimes for paper trading data gathering.
-    SKIP_REGIMES = {"TRANSITIONING"}
+    SKIP_REGIMES = {"TRANSITIONING", "BEAR_TREND"}
     REGIME_ALLOWED_DIRECTION = {}
 
     def __init__(self, portfolio, feed, watchlist_mgr, cfg, brain=None,
@@ -324,6 +326,8 @@ class BreakoutDetector:
             strategy="tick_breakout",
             regime=pair_score.market_regime,
             signal_strength=0.7,
+            tp_targets=make_tp_targets(tp_pct),
+            sl_timeout_s=10,
         )
 
         if pos:

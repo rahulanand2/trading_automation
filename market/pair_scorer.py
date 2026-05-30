@@ -16,7 +16,9 @@ Scoring philosophy:
 from __future__ import annotations
 
 import logging
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from typing import Optional
 
@@ -101,6 +103,7 @@ class PairScorer:
     def __init__(self):
         from market.pair_universe import _make_rest_client
         self._client = _make_rest_client()
+        self._local = threading.local()
 
     def score_and_rank(self,
                        candidates: list,
@@ -109,16 +112,19 @@ class PairScorer:
         scores = []
         log.info(f"Scoring {len(candidates)} candidates...")
 
-        for i, pair in enumerate(candidates):
-            try:
-                score = self._score_pair(pair)
-                if score:
-                    scores.append(score)
-                if (i + 1) % 5 == 0:
-                    log.info(f"  Scored {i+1}/{len(candidates)}")
-                    time.sleep(0.5)  # Rate limit
-            except Exception as e:
-                log.debug(f"  Scoring failed for {pair.symbol}: {e}")
+        if len(candidates) > 50:
+            scores = self._score_parallel(candidates)
+        else:
+            for i, pair in enumerate(candidates):
+                try:
+                    score = self._score_pair(pair)
+                    if score:
+                        scores.append(score)
+                    if (i + 1) % 5 == 0:
+                        log.info(f"  Scored {i+1}/{len(candidates)}")
+                        time.sleep(0.5)  # Rate limit
+                except Exception as e:
+                    log.debug(f"  Scoring failed for {pair.symbol}: {e}")
 
         scores.sort(key=lambda s: s.total_score, reverse=True)
         for rank, score in enumerate(scores, 1):
@@ -133,6 +139,34 @@ class PairScorer:
                       for s in selected)
         )
         return selected
+
+    def _score_parallel(self, candidates: list, workers: int = 4) -> list[PairScore]:
+        """Score candidates in parallel using a thread pool."""
+        scores = []
+        lock = threading.Lock()
+        done = [0]
+        total = len(candidates)
+
+        def _worker(pair):
+            try:
+                score = self._score_pair(pair)
+                if score:
+                    with lock:
+                        scores.append(score)
+                with lock:
+                    done[0] += 1
+                    if done[0] % 20 == 0:
+                        log.info(f"  Scored {done[0]}/{total}")
+            except Exception as e:
+                log.debug(f"  Scoring failed for {pair.symbol}: {e}")
+
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futures = [pool.submit(_worker, p) for p in candidates]
+            for f in as_completed(futures):
+                pass  # Errors handled inside _worker
+
+        log.info(f"  Parallel scoring complete: {len(scores)}/{total} scored")
+        return scores
 
     def _score_pair(self, pair) -> Optional[PairScore]:
         """Score a single pair across all 12 dimensions."""
@@ -363,22 +397,23 @@ class PairScorer:
         score.recommended_strategy = "multi_strategy"
 
         # ── RISK TIER ─────────────────────────────────────────────
+        # v15: Increased position sizes — larger trades reduce fee drag
         if pair.volume_24h_usd >= 100_000_000 and pair.spread_bps <= 10:
             score.risk_tier        = "LOW"
-            score.max_position_pct = 0.25
+            score.max_position_pct = 0.35
         elif pair.volume_24h_usd >= 20_000_000 and pair.spread_bps <= 25:
             score.risk_tier        = "MEDIUM"
-            score.max_position_pct = 0.20
+            score.max_position_pct = 0.30
         elif pair.volume_24h_usd >= 5_000_000:
             score.risk_tier        = "MEDIUM_HIGH"
-            score.max_position_pct = 0.15
+            score.max_position_pct = 0.25
         else:
             score.risk_tier        = "HIGH"
-            score.max_position_pct = 0.10
+            score.max_position_pct = 0.20
 
         if getattr(pair, "is_high_risk", False):
             score.risk_tier        = "HIGH"
-            score.max_position_pct = 0.08
+            score.max_position_pct = 0.15
 
         score.reason = (
             f"Score {score.total_score:.0f}/100 | "
@@ -421,7 +456,7 @@ class PairScorer:
         selected   = []
         cat_counts = {}
         seen_bases = set()  # Only one quote variant per base currency
-        MAX_PER_CAT = 2
+        MAX_PER_CAT = 2 if top_n <= 50 else 999
 
         for score in scores:
             if len(selected) >= top_n:
@@ -438,6 +473,15 @@ class PairScorer:
 
         return selected
 
+    def _get_client(self):
+        """Return a thread-local REST client for safe parallel use."""
+        client = getattr(self._local, "client", None)
+        if client is None:
+            from market.pair_universe import _make_rest_client
+            client = _make_rest_client()
+            self._local.client = client
+        return client
+
     def _fetch_candles(self, symbol: str) -> Optional[pd.DataFrame]:
         """Fetch historical candles from Coinbase REST API."""
         try:
@@ -445,7 +489,7 @@ class PairScorer:
             start = str(now - self.CANDLES_NEEDED * 3600)
             end = str(now)
 
-            resp = self._client.get_candles(
+            resp = self._get_client().get_candles(
                 product_id  = symbol,
                 start       = start,
                 end         = end,

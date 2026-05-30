@@ -1,0 +1,54 @@
+{
+  "version": "2.0",
+  "strategy": "multi_strategy",
+  "deployment_pairs": [
+    "ETH-USD",
+    "SOL-USD"
+  ],
+  "excluded_pairs": [
+    "BTC-USD"
+  ],
+  "exclusion_reason": "Negative EV at all fee tiers. B&H outperforms.",
+  "order_type": "limit",
+  "fee_rate": 0.004,
+  "pair_params": {
+    "ETH-USD": {
+      "macd_fast": 8,
+      "macd_slow": 21,
+      "macd_signal": 9,
+      "ema_fast": 20,
+      "ema_slow": 200,
+      "confirmation_window": 6,
+      "min_atr_ratio": 0.5,
+      "chop_lookback": 72,
+      "chop_range_pct": 8.0,
+      "chop_net_dir_pct": 2.0
+    },
+    "SOL-USD": {
+      "macd_fast": 8,
+      "macd_slow": 21,
+      "macd_signal": 9,
+      "ema_fast": 20,
+      "ema_slow": 200,
+      "confirmation_window": 6,
+      "min_atr_ratio": 0.5,
+      "chop_lookback": 72,
+      "chop_range_pct": 8.0,
+      "chop_net_dir_pct": 2.0
+    }
+  },
+  "expected_performance": {
+    "trades_per_year": 22,
+    "win_rate": 52.3,
+    "profit_factor": 2.35,
+    "ev_per_trade_usd": 36.92,
+    "ev_ci_lower_95": 9.12,
+    "max_drawdown_pct": 2.0
+  },
+  "graduation_gates_passed": 8,
+  "graduation_gates_total": 10,
+  "gates_blocked": [
+    "trade_count (44 < 80)",
+    "3_consecutive_cycles"
+  ]
+}

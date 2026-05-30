@@ -1,44 +1,108 @@
-# Environment & secrets
-.env
-.env.*
-secrets/
-*.pem
-*.key
-
 # Python
 __pycache__/
 *.py[cod]
+*$py.class
 *.so
 .Python
 build/
+develop-eggs/
 dist/
-*.egg-info/
+downloads/
+eggs/
 .eggs/
-.venv/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+# Virtual environments
 venv/
 env/
-
-# Data cache & logs (large files)
-data/cache/*.parquet
-data/cache/*.csv
+ENV/
+.venv
+# Environment variables (CRITICAL - never commit)
+.env
+.env.*
+!.env.example
+# Secrets and keys
+secrets/
+*.pem
+*.key
+*.cert
+# API credentials
+config/secrets.py
+config/api_keys.json
+# Data files
+data/cache/
+data/historical/
+*.csv
+!data/sample_*.csv
+# But allow config
+!config/*.json
+# Logs
 logs/
-!logs/.gitkeep
-reports/
-!reports/.gitkeep
-
-# Config outputs
-config/optimised_params.json
-config/backtest_results.json
-
-# Node.js
-agentkit/node_modules/
-agentkit/package-lock.json
-
+*.log
+# Jupyter
+.ipynb_checkpoints/
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
 # IDE
-.idea/
 .vscode/
+.idea/
 *.swp
-
+*.swo
 # OS
 .DS_Store
 Thumbs.db
+# Distribution
+*.tar.gz
+# Backtest outputs (keep these locally)
+backtest_results/
+optimization_results/
+# Model files
+*.pkl
+*.joblib
+*.h5
+# Temporary
+tmp/
+temp/
+*.tmp
+.cache/
+# AgentKit / Node
+agentkit/node_modules/
+agentkit/.env
+# Coinbase CDP keys
+cdp_api_key.json
+# Allow specific config files
+!config/settings.py
+!config/backtest_results.json
+# Trade data
+data/trades.db
+*.sqlite
+# Personal notes
+notes/
+scratch/
+# wallet / private keys
+wallet_*.json
+# Trading bot specific
+logs/*.log
+logs/*.csv
+*.parquet
+# Backtest artifacts (keep config, ignore generated)
+reports/*.html
+reports/*.png
+# Node modules for AgentKit
+node_modules/
+node_modules/**
+
+# graphify knowledge graph — keep graph outputs (graph.json/html, GRAPH_REPORT.md),
+# ignore transient build markers
+graphify-out/.needs_update
+graphify-out/.graphify_python
+brain/graphify-out/

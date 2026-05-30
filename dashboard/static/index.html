@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trading Bot Dashboard</title>
+<style>
+/* ── Reset & base ─────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0a0e14;
+  --panel: #111820;
+  --border: #1e2a38;
+  --text: #c5cdd8;
+  --dim: #5c6773;
+  --accent: #39bae6;
+  --green: #7fd962;
+  --red: #ff6b6b;
+  --yellow: #ffb454;
+  --orange: #ff8f40;
+  --purple: #d2a6ff;
+  --font: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+}
+body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 13px; line-height: 1.5; }
+a { color: var(--accent); text-decoration: none; }
+
+/* ── Layout ───────────────────────────────────────────────────── */
+.container { max-width: 1600px; margin: 0 auto; padding: 12px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.full-width { grid-column: 1 / -1; }
+
+/* ── Header ───────────────────────────────────────────────────── */
+.header {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.header h1 { font-size: 16px; color: var(--accent); font-weight: 600; }
+.header .meta { display: flex; gap: 24px; flex-wrap: wrap; }
+.header .meta span { color: var(--dim); font-size: 12px; }
+.header .meta .val { color: var(--text); font-weight: 500; }
+.header .pnl { font-size: 22px; font-weight: 700; }
+.pnl.pos { color: var(--green); }
+.pnl.neg { color: var(--red); }
+.status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.status-dot.live { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.status-dot.off { background: var(--red); }
+
+/* ── Panel ────────────────────────────────────────────────────── */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.panel-header {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.panel-header h2 { font-size: 13px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.5px; }
+.panel-header .badge { font-size: 11px; background: var(--border); padding: 2px 8px; border-radius: 10px; color: var(--dim); }
+.panel-body { padding: 0; max-height: 400px; overflow-y: auto; }
+
+/* ── Tables ───────────────────────────────────────────────────── */
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; padding: 8px 10px; font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.3px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--panel); }
+td { padding: 6px 10px; font-size: 12px; border-bottom: 1px solid #0d1117; white-space: nowrap; }
+tr:hover { background: rgba(57, 186, 230, 0.04); }
+.right { text-align: right; }
+
+/* ── Scrollbar ────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* ── Log panel ────────────────────────────────────────────────── */
+#log-body { padding: 8px 12px; max-height: 350px; overflow-y: auto; font-size: 11px; line-height: 1.6; }
+#log-body .line { color: var(--dim); }
+#log-body .line.info { color: var(--text); }
+#log-body .line.warn { color: var(--yellow); }
+#log-body .line.error { color: var(--red); }
+#log-body .line.open { color: var(--green); }
+#log-body .line.close { color: var(--orange); }
+
+/* ── Stats bar ────────────────────────────────────────────────── */
+.stats-bar {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(57, 186, 230, 0.03);
+}
+.stat { text-align: center; }
+.stat .label { font-size: 10px; color: var(--dim); text-transform: uppercase; }
+.stat .value { font-size: 14px; font-weight: 600; color: var(--text); }
+
+/* ── Signal action badges ─────────────────────────────────────── */
+.badge-taken { background: rgba(127, 217, 98, 0.15); color: var(--green); padding: 2px 6px; border-radius: 3px; font-size: 11px; }
+.badge-rejected { background: rgba(255, 107, 107, 0.15); color: var(--red); padding: 2px 6px; border-radius: 3px; font-size: 11px; }
+.regime-tag { padding: 1px 6px; border-radius: 3px; font-size: 11px; }
+.regime-bull { background: rgba(127, 217, 98, 0.12); color: var(--green); }
+.regime-bear { background: rgba(255, 107, 107, 0.12); color: var(--red); }
+.regime-range { background: rgba(57, 186, 230, 0.12); color: var(--accent); }
+.regime-chop { background: rgba(255, 180, 84, 0.12); color: var(--yellow); }
+.regime-trans { background: rgba(210, 166, 255, 0.12); color: var(--purple); }
+
+/* ── Direction ────────────────────────────────────────────────── */
+.long { color: var(--green); }
+.short { color: var(--red); }
+
+/* ── Responsive ───────────────────────────────────────────────── */
+@media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="container">
+  <!-- Header -->
+  <div class="header" id="header">
+    <div>
+      <h1><span class="status-dot off" id="status-dot"></span> AUTONOMOUS TRADING BOT</h1>
+      <span style="font-size:11px;color:var(--dim)">PAPER MODE — ZERO REAL MONEY</span>
+    </div>
+    <div class="meta">
+      <span>Capital: <span class="val" id="h-capital">—</span></span>
+      <span>Session: <span class="val" id="h-elapsed">—</span></span>
+      <span>Open: <span class="val" id="h-open">0</span></span>
+      <span>Closed: <span class="val" id="h-closed">0</span></span>
+      <span>DD: <span class="val" id="h-dd">0%</span></span>
+      <span>Feed: <span class="val" id="h-feed">—</span></span>
+    </div>
+    <div style="text-align:right">
+      <div class="pnl" id="h-pnl">GBP 0.00</div>
+      <div style="font-size:11px;color:var(--dim);margin-top:2px">
+        <span>Realised: <span id="h-realised" style="color:var(--text)">0.00</span></span>
+        <span style="margin-left:10px">Unrealised: <span id="h-unrealised" style="color:var(--text)">0.00</span></span>
+        <span style="margin-left:10px">Fees: <span id="h-fees" style="color:var(--text)">0.00</span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats bar -->
+  <div class="panel full-width" style="margin-top:12px">
+    <div class="stats-bar" id="stats-bar">
+      <div class="stat"><div class="label">Breakouts</div><div class="value" id="s-breakouts">0/0</div></div>
+      <div class="stat"><div class="label">Triggers</div><div class="value" id="s-triggers">0</div></div>
+      <div class="stat"><div class="label">Grids</div><div class="value" id="s-grids">0</div></div>
+      <div class="stat"><div class="label">DCA</div><div class="value" id="s-dca">0</div></div>
+      <div class="stat"><div class="label">Brain WR</div><div class="value" id="s-brain">0%</div></div>
+      <div class="stat"><div class="label">Scanner</div><div class="value" id="s-scanner">0</div></div>
+      <div class="stat"><div class="label">Protection</div><div class="value" id="s-protection">0</div></div>
+      <div class="stat"><div class="label">Kill Switch</div><div class="value" id="s-ks">OK</div></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- Live Coins -->
+    <div class="panel">
+      <div class="panel-header">
+        <h2>Live Coins</h2>
+        <span class="badge" id="pairs-count">0 pairs</span>
+      </div>
+      <div class="panel-body">
+        <table>
+          <thead><tr>
+            <th>Pair</th><th class="right">Price</th><th class="right">Score</th>
+            <th>Regime</th><th class="right">Ticks</th><th class="right">P&L</th><th>Feed</th>
+          </tr></thead>
+          <tbody id="pairs-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Open Positions -->
+    <div class="panel">
+      <div class="panel-header">
+        <h2>Open Positions</h2>
+        <span class="badge" id="pos-count">0 open</span>
+      </div>
+      <div class="panel-body">
+        <table>
+          <thead><tr>
+            <th>ID</th><th>Pair</th><th>Side</th><th class="right">Size</th>
+            <th class="right">Entry</th><th class="right">Live</th><th class="right">P&L</th>
+            <th>SL</th><th>TP</th><th>Flags</th>
+          </tr></thead>
+          <tbody id="positions-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Signal Log -->
+    <div class="panel">
+      <div class="panel-header">
+        <h2>Signal Log</h2>
+        <span class="badge" id="signals-count">0 signals</span>
+      </div>
+      <div class="panel-body" style="max-height:350px">
+        <table>
+          <thead><tr>
+            <th>Time</th><th>Pair</th><th class="right">Price</th><th>Regime</th>
+            <th>Signal</th><th class="right">Str</th><th>Action</th><th>Reason</th>
+          </tr></thead>
+          <tbody id="signals-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Trade History -->
+    <div class="panel">
+      <div class="panel-header">
+        <h2>Trade History</h2>
+        <span class="badge" id="trades-count">0 trades</span>
+      </div>
+      <div class="panel-body" style="max-height:350px">
+        <table>
+          <thead><tr>
+            <th>Event</th><th>ID</th><th>Pair</th><th>Dir</th>
+            <th class="right">Size</th><th class="right">Entry</th>
+            <th class="right">P&L</th><th>Strategy</th><th>Regime</th>
+          </tr></thead>
+          <tbody id="trades-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Live Log -->
+    <div class="panel full-width">
+      <div class="panel-header">
+        <h2>Live Log</h2>
+        <span class="badge" id="log-status">connecting...</span>
+      </div>
+      <div id="log-body"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Config ─────────────────────────────────────────────────────
+const POLL_MS = 5000;
+const API = '';  // same origin
+
+// ── Helpers ────────────────────────────────────────────────────
+function $(id) { return document.getElementById(id); }
+function fmt(n, d=2) { return Number(n).toFixed(d); }
+function fmtPrice(n) {
+  n = Number(n);
+  if (n === 0) return '—';
+  if (n < 0.01) return '$' + n.toFixed(6);
+  if (n < 1) return '$' + n.toFixed(4);
+  if (n < 100) return '$' + n.toFixed(2);
+  return '$' + n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+}
+function pnlClass(v) { return Number(v) >= 0 ? 'long' : 'short'; }
+function regimeClass(r) {
+  if (!r) return 'regime-tag regime-trans';
+  if (r.includes('BULL')) return 'regime-tag regime-bull';
+  if (r.includes('BEAR')) return 'regime-tag regime-bear';
+  if (r.includes('LOW_VOL')) return 'regime-tag regime-range';
+  if (r.includes('HIGH_VOL') || r.includes('CHOP')) return 'regime-tag regime-chop';
+  return 'regime-tag regime-trans';
+}
+function timeAgo(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  const s = Math.floor((Date.now() - d) / 1000);
+  if (s < 60) return s + 's ago';
+  if (s < 3600) return Math.floor(s/60) + 'm ago';
+  return Math.floor(s/3600) + 'h ' + Math.floor((s%3600)/60) + 'm ago';
+}
+function shortTime(iso) {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+}
+
+// ── Update functions ───────────────────────────────────────────
+
+function updateHeader(state) {
+  if (!state || state.error) {
+    $('status-dot').className = 'status-dot off';
+    return;
+  }
+  $('status-dot').className = 'status-dot live';
+  const p = state.portfolio;
+  const s = state.session;
+  $('h-capital').textContent = 'GBP' + fmt(s.capital, 0);
+  $('h-elapsed').textContent = fmt(s.elapsed_min, 0) + 'min / ' + s.target_hours + 'h';
+  $('h-open').textContent = p.open_count;
+  $('h-closed').textContent = p.closed_count;
+  $('h-dd').textContent = fmt(p.drawdown_pct, 1) + '%';
+  $('h-feed').textContent = fmt(state.stats.feed_score, 2);
+
+  const pnlEl = $('h-pnl');
+  pnlEl.textContent = 'GBP ' + (p.day_pnl_gbp >= 0 ? '+' : '') + fmt(p.day_pnl_gbp, 2);
+  pnlEl.className = 'pnl ' + (p.day_pnl_gbp >= 0 ? 'pos' : 'neg');
+
+  const real = p.realised_gbp || 0;
+  const unreal = p.unrealised_gbp || 0;
+  const fees = p.total_fees || 0;
+  const rEl = $('h-realised');
+  rEl.textContent = (real >= 0 ? '+' : '') + fmt(real, 2);
+  rEl.style.color = real >= 0 ? 'var(--green)' : 'var(--red)';
+  const uEl = $('h-unrealised');
+  uEl.textContent = (unreal >= 0 ? '+' : '') + fmt(unreal, 2);
+  uEl.style.color = unreal >= 0 ? 'var(--green)' : 'var(--red)';
+  $('h-fees').textContent = fmt(fees, 2);
+}
+
+function updateStats(state) {
+  if (!state || state.error) return;
+  const st = state.stats;
+  $('s-breakouts').textContent = st.breakouts_detected + '/' + st.breakout_entries;
+  const t = st.triggers || {};
+  $('s-triggers').textContent = (t.breakout||0) + 'bo ' + (t.volume||0) + 'vol ' + (t.momentum||0) + 'mom ' + (t.candle_close||0) + 'cc';
+  $('s-grids').textContent = st.grids_active + ' active / ' + st.grid_cycles + ' cycles';
+  const d = st.dca || {};
+  $('s-dca').textContent = (d.safety_orders_triggered||0) + ' safety / ' + (d.tp_closes||0) + ' tp';
+  const b = st.brain || {};
+  $('s-brain').textContent = fmt(b.win_rate||0, 0) + '% (' + (b.total_trades||0) + ')';
+  const sc = st.scanner || {};
+  $('s-scanner').textContent = (sc.scans_completed||0) + ' scans / ' + (sc.pairs_added||0) + ' added';
+  const pr = st.protection || {};
+  $('s-protection').textContent = (pr.total_blocks||0) + '/' + (pr.total_checks||0) + ' blocked';
+  const ks = st.kill_switch || {};
+  const ksEl = $('s-ks');
+  if (ks.fired) {
+    ksEl.textContent = 'FIRED';
+    ksEl.style.color = 'var(--red)';
+  } else if (ks.paper_mode && (ks.paper_events||0) > 0) {
+    ksEl.textContent = 'PAUSED(' + ks.paper_events + ')';
+    ksEl.style.color = 'var(--yellow)';
+  } else {
+    ksEl.textContent = 'OK';
+    ksEl.style.color = 'var(--green)';
+  }
+}
+
+function updatePairs(pairs) {
+  if (!pairs) return;
+  $('pairs-count').textContent = pairs.length + ' pairs';
+  const tbody = $('pairs-table');
+  let html = '';
+  for (const p of pairs) {
+    const pc = pnlClass(p.pnl);
+    const rc = regimeClass(p.regime);
+    const feedIcon = p.healthy ? '<span style="color:var(--green)">OK</span>' : '<span style="color:var(--red)">X</span>';
+    html += `<tr>
+      <td>${p.pair}</td>
+      <td class="right">${fmtPrice(p.price)}</td>
+      <td class="right">${fmt(p.score,0)}</td>
+      <td><span class="${rc}">${p.regime||'—'}</span></td>
+      <td class="right">${p.ticks}</td>
+      <td class="right ${pc}">${fmt(p.pnl,2)}</td>
+      <td>${feedIcon}</td>
+    </tr>`;
+  }
+  tbody.innerHTML = html;
+}
+
+function updatePositions(positions) {
+  if (!positions) positions = [];
+  $('pos-count').textContent = positions.length + ' open';
+  const tbody = $('positions-table');
+  if (positions.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="10" style="color:var(--dim);text-align:center;padding:20px">No open positions</td></tr>';
+    return;
+  }
+  let html = '';
+  for (const p of positions) {
+    const side = p.direction === 1 || p.direction === 'LONG' ? 'LONG' : 'SHORT';
+    const sc = side === 'LONG' ? 'long' : 'short';
+    const pc = pnlClass(p.pnl_gbp);
+    let flags = '';
+    if (p.breakeven_locked) flags += '<span style="color:var(--accent)" title="Breakeven locked">BE</span> ';
+    if (p.trail_active) flags += '<span style="color:var(--purple)" title="Trailing active">TR</span> ';
+    if (p.remaining_pct < 1) flags += '<span style="color:var(--yellow)">' + Math.round(p.remaining_pct*100) + '%</span>';
+    html += `<tr>
+      <td>${p.id}</td>
+      <td>${p.pair}</td>
+      <td class="${sc}">${side}</td>
+      <td class="right">${fmt(p.size_gbp)}</td>
+      <td class="right">${fmtPrice(p.entry_price)}</td>
+      <td class="right">${fmtPrice(p.current_price)}</td>
+      <td class="right ${pc}">${(p.pnl_gbp>=0?'+':'')}${fmt(p.pnl_gbp,3)}</td>
+      <td>${fmtPrice(p.stop_loss)}</td>
+      <td>${fmtPrice(p.take_profit)}</td>
+      <td>${flags || '—'}</td>
+    </tr>`;
+  }
+  tbody.innerHTML = html;
+}
+
+function updateSignals(signals) {
+  if (!signals) signals = [];
+  $('signals-count').textContent = signals.length + ' signals';
+  const tbody = $('signals-table');
+  // Show most recent first
+  const recent = signals.slice(-100).reverse();
+  let html = '';
+  for (const s of recent) {
+    const actionBadge = s.action === 'TAKEN'
+      ? '<span class="badge-taken">TAKEN</span>'
+      : '<span class="badge-rejected">REJECTED</span>';
+    const rc = regimeClass(s.regime);
+    html += `<tr>
+      <td>${shortTime(s.ts)}</td>
+      <td>${s.pair}</td>
+      <td class="right">${fmtPrice(s.price)}</td>
+      <td><span class="${rc}">${s.regime||'—'}</span></td>
+      <td>${s.signal}</td>
+      <td class="right">${fmt(s.strength,2)}</td>
+      <td>${actionBadge}</td>
+      <td style="color:var(--dim)">${s.reason||'—'}</td>
+    </tr>`;
+  }
+  tbody.innerHTML = html || '<tr><td colspan="8" style="color:var(--dim);text-align:center;padding:20px">No signals yet</td></tr>';
+}
+
+function updateTrades(trades) {
+  if (!trades) trades = [];
+  $('trades-count').textContent = trades.length + ' trades';
+  const tbody = $('trades-table');
+  const recent = trades.slice().reverse();
+  let html = '';
+  for (const t of recent) {
+    const isClose = t.event === 'CLOSE';
+    const pnl = isClose ? (parseFloat(t.pnl_gbp) || 0) : '';
+    const pnlStr = isClose ? ((pnl >= 0 ? '+' : '') + fmt(pnl, 3)) : '—';
+    const pc = pnl >= 0 ? 'long' : 'short';
+    const reason = isClose ? (t.reason || '') : '';
+    html += `<tr>
+      <td>${t.event}</td>
+      <td>${t.id}</td>
+      <td>${t.pair}</td>
+      <td>${t.direction}</td>
+      <td class="right">${fmt(parseFloat(t.size_gbp)||0)}</td>
+      <td class="right">${fmtPrice(t.entry_price)}</td>
+      <td class="right ${isClose ? pc : ''}">${pnlStr}</td>
+      <td>${t.strategy||'—'}</td>
+      <td>${t.regime||'—'}${reason ? ' <span style="color:var(--dim);font-size:10px">['+reason.replace(/IEM_/g,'')+']</span>' : ''}</td>
+    </tr>`;
+  }
+  tbody.innerHTML = html || '<tr><td colspan="9" style="color:var(--dim);text-align:center;padding:20px">No trades today</td></tr>';
+}
+
+// ── Polling ────────────────────────────────────────────────────
+
+async function poll() {
+  try {
+    const [statusRes, signalsRes, tradesRes] = await Promise.all([
+      fetch(API + '/api/status'),
+      fetch(API + '/api/signals'),
+      fetch(API + '/api/trades'),
+    ]);
+    const status = await statusRes.json();
+    const signals = await signalsRes.json();
+    const trades = await tradesRes.json();
+
+    updateHeader(status);
+    updateStats(status);
+    updatePairs(status.pairs);
+    updatePositions(status.positions);
+    updateSignals(signals);
+    updateTrades(trades);
+  } catch (e) {
+    $('status-dot').className = 'status-dot off';
+  }
+}
+
+// ── SSE Log Stream ─────────────────────────────────────────────
+
+function startLogStream() {
+  const body = $('log-body');
+  const statusBadge = $('log-status');
+  const es = new EventSource(API + '/api/log/stream');
+
+  es.onopen = () => { statusBadge.textContent = 'connected'; };
+  es.onerror = () => {
+    statusBadge.textContent = 'reconnecting...';
+    // EventSource auto-reconnects
+  };
+  es.onmessage = (ev) => {
+    const line = ev.data;
+    const el = document.createElement('div');
+    el.className = 'line';
+    // Color-code log lines
+    if (line.includes('OPENED') || line.includes('BREAKOUT ENTRY')) el.className = 'line open';
+    else if (line.includes('CLOSED') || line.includes('STOP_LOSS') || line.includes('TAKE_PROFIT')) el.className = 'line close';
+    else if (line.includes('WARNING') || line.includes('HALTED') || line.includes('KILL')) el.className = 'line warn';
+    else if (line.includes('ERROR')) el.className = 'line error';
+    else if (line.includes('STATUS') || line.includes('CANDLE CLOSE') || line.includes('EVAL')) el.className = 'line info';
+    el.textContent = line;
+    body.appendChild(el);
+    // Keep max 500 lines
+    while (body.children.length > 500) body.removeChild(body.firstChild);
+    body.scrollTop = body.scrollHeight;
+  };
+}
+
+// ── Init ───────────────────────────────────────────────────────
+poll();
+setInterval(poll, POLL_MS);
+startLogStream();
+</script>
+</body>
+</html>

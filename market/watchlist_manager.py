@@ -29,7 +29,7 @@ class WatchlistManager:
     RESCORE_INTERVAL_HOURS     = 1     # Rescore every hour (was 4)
     ROTATION_THRESHOLD         = 10.0  # Lower bar for rotation (was 15)
     MIN_PAIRS                  = 5
-    MAX_PAIRS                  = 20
+    MAX_PAIRS                  = 500
 
     def __init__(self, watchlist_size: int = DEFAULT_WATCHLIST_SIZE):
         self._universe = PairUniverse()
@@ -61,9 +61,12 @@ class WatchlistManager:
         )
         log.info(f"Tradeable universe: {len(candidates)} pairs")
 
-        # Score top 50 by volume
-        top_candidates = candidates[:50]
-        log.info(f"Scoring top {len(top_candidates)} candidates...")
+        # Score candidates — all of them when watchlist is large, top 50 otherwise
+        if self._size > 50:
+            top_candidates = candidates
+        else:
+            top_candidates = candidates[:50]
+        log.info(f"Scoring {len(top_candidates)} candidates...")
         scores = self._scorer.score_and_rank(top_candidates, top_n=self._size)
 
         with self._lock:
@@ -134,7 +137,10 @@ class WatchlistManager:
 
     def _run_rescore(self):
         candidates = self._universe.get_tradeable_candidates()
-        top_candidates = candidates[:50]
+        if self._size > 50:
+            top_candidates = candidates
+        else:
+            top_candidates = candidates[:50]
         new_scores = self._scorer.score_and_rank(top_candidates, top_n=self._size * 2)
 
         new_scores_dict = {s.symbol: s for s in new_scores}
