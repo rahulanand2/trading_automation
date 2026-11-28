@@ -1,5 +1,8 @@
 # Trading Automation
 
+[![Tests](https://github.com/rahulanand2/trading_automation/actions/workflows/tests.yml/badge.svg)](https://github.com/rahulanand2/trading_automation/actions/workflows/tests.yml)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
 Safety-first automated trading system. It started as a Coinbase crypto bot and
 is being extended into a multi-asset system (AlphaMachine V2).
 
