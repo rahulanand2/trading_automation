@@ -119,7 +119,10 @@ class RegimeDetector:
         self._model = model
         self._use_claude = use_claude
         self._client = None
-        self._last_broadcast = 0.0
+        # -inf means "never broadcast", so the first should_broadcast() is True.
+        # time.monotonic() counts from boot, so 0.0 would suppress the first
+        # broadcast on any host that booted less than BROADCAST_INTERVAL_S ago.
+        self._last_broadcast = float("-inf")
         self._last_regime: Optional[RegimeClassification] = None
 
     def _get_client(self):
