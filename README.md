@@ -1,9 +1,15 @@
-# Coinbase Trading Bot
+# Trading Automation
 
-Dual-path automated cryptocurrency trading system.
+Safety-first automated trading system. It started as a Coinbase crypto bot and
+is being extended into a multi-asset system (AlphaMachine V2).
 
 - **Path B** — Spot trading via Coinbase Advanced Trade API (Python)
 - **Path A** — On-chain execution via Coinbase AgentKit MCP (Node.js)
+- **V2** — Prediction-market connectors (stocks and forex planned) with an
+  LLM-assisted "brain" layer, all behind the same risk manager and
+  paper-trading defaults
+
+Requires Python 3.11+ (Node.js only for the AgentKit path).
 
 ---
 
@@ -118,12 +124,32 @@ All in `.env` / `config/settings.py`:
 | `MAX_DAILY_LOSS_PERCENT` | 3% | Halt all trading for the day if hit |
 | `MAX_OPEN_POSITIONS` | 3 | Hard cap on concurrent positions |
 | `MAX_POSITION_SIZE_PERCENT` | 15% | Max portfolio % in any single position |
-| `STOP_LOSS_PERCENT` | 2% | Default stop-loss distance |
-| `TAKE_PROFIT_PERCENT` | 4% | Default take-profit (1:2 R:R) |
+| `STOP_LOSS_PERCENT` | 3% | Default stop-loss distance |
+| `TAKE_PROFIT_PERCENT` | 9% | Default take-profit (1:3 R:R) |
 | `MAX_ACCEPTABLE_DRAWDOWN` | 20% | Halt and alert if exceeded |
 
 BTC and ETH are treated as correlated — the system will not open simultaneous
 longs on both pairs.
+
+---
+
+## AlphaMachine V2 — Multi-Asset Extension
+
+V2 code lives in its own directories and composes the V1 modules without
+modifying them. Every V2 trade still goes through `risk/manager.py`, and every
+connector runs in paper mode unless `ALPHA_MODE=live`.
+
+| Directory | What it does |
+|-----------|--------------|
+| `brain/` | Orchestrator, probability engine (Betfair, weather and logical-arbitrage edges), news and regime detection |
+| `connectors/` | Polymarket, Betfair and Opinion prediction markets, NOAA weather, FMP market data. Kalshi, Alpaca (stocks) and OANDA (forex) are placeholders for now |
+| `hands/` | Market microstructure monitoring, including whale-order tracking |
+| `common/` | Shared task queue, event bus, state store and data schemas |
+| `forecasting/` | Feature building and forecasting models |
+
+Scanners for V2 strategies live in `scripts/` (for example
+`run_betfair_scanner.py`, `run_weather_scanner.py`, `run_arbitrage_scanner.py`).
+See `AGENTS.md` for the agent-to-module mapping.
 
 ---
 
