@@ -255,6 +255,24 @@ Retain these files for tax reporting purposes.
 
 ---
 
+## Contributing
+
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup
+and the safety rules, then pick an issue labelled
+[`good first issue`](https://github.com/rahulanand2/trading_automation/labels/good%20first%20issue).
+Report security problems privately as described in [SECURITY.md](SECURITY.md).
+
+---
+
+## Disclaimer
+
+This software is for research and education. It is not financial advice.
+Trading crypto, prediction markets and other assets can lose money, and
+backtest results don't guarantee future performance. Run it in paper mode
+first, and use live trading at your own risk.
+
+---
+
 ## License
 
 Licensed under the [Apache License, Version 2.0](LICENSE).
