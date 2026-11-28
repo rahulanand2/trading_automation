@@ -144,15 +144,18 @@ async def scan_loop(
     log_dir: str,
 ) -> None:
     """Main scan loop with staggered strategy intervals."""
-    last_political = 0.0
-    last_economics = 0.0
-    last_mm = 0.0
-    last_late = 0.0
+    # Start at -inf so every strategy scans on the first tick. The loop clock is
+    # monotonic (seconds since boot), so 0.0 would skip early scans on a host
+    # that booted less than one interval ago, e.g. a systemd service at startup.
+    last_political = float("-inf")
+    last_economics = float("-inf")
+    last_mm = float("-inf")
+    last_late = float("-inf")
     tick = 0
 
     while not _shutdown.is_set():
         tick += 1
-        now = asyncio.get_event_loop().time()
+        now = asyncio.get_running_loop().time()
         all_opps = []
 
         # Political: every 5 min
