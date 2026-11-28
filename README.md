@@ -9,7 +9,7 @@ is being extended into a multi-asset system (AlphaMachine V2).
   LLM-assisted "brain" layer, all behind the same risk manager and
   paper-trading defaults
 
-Requires Python 3.11+ (Node.js only for the AgentKit path).
+Requires Python 3.12+ (pandas-ta needs it). Node.js is only needed for the AgentKit path.
 
 ---
 
