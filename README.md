@@ -223,3 +223,10 @@ UK CGT applies to crypto profits. The system logs all trades (paper and live) to
 - `logs/live_trades.csv`
 
 Retain these files for tax reporting purposes.
+
+---
+
+## License
+
+Licensed under the [Apache License, Version 2.0](LICENSE).
+Copyright 2026 Rahul Anand.
