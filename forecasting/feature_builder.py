@@ -123,7 +123,7 @@ def build_features(candles: list, include_targets: bool = False) -> pd.DataFrame
         ts = tss[i]
         dt = pd.Timestamp(ts, unit="s", tz="UTC") if ts > 0 else pd.Timestamp.now(tz="UTC")
         hour = dt.hour
-        dow = dt.dayofweek
+        dow = dt.day_of_week
 
         # Derived BB metrics (IndicatorSnapshot has bb_upper/bb_mid/bb_lower)
         bb_range = snap.bb_upper - snap.bb_lower
