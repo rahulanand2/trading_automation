@@ -2,6 +2,7 @@
 
 import anthropic
 import json
+from config.settings import settings
 
 # ──────────────────────────────────────────────────────
 # PROMPT 4 FROM V2 DOCUMENT GOES HERE AS A STRING
@@ -118,7 +119,7 @@ class LearningEngine:
         Uses Opus for deeper analysis since it only runs once/day.
         """
         response = client.messages.create(
-            model="claude-opus-4-20250514",        # ← Opus for deep analysis
+            model=settings.llm_model_opus,        # ← Opus for deep analysis
             max_tokens=4000,
             system=LEARNING_ENGINE_SYSTEM_PROMPT,   # ← PROMPT 4 HERE
             messages=[{

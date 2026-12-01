@@ -17,6 +17,7 @@ import json
 import logging
 from typing import Optional
 
+from config.settings import settings
 from brain.information_edge.prompts import (
     INFORMATION_EDGE_SYSTEM_PROMPT,
     BEHAVIORAL_BIAS_PROMPT,
@@ -85,8 +86,8 @@ class InformationEdge:
         )
     """
 
-    def __init__(self, model: str = "claude-sonnet-4-20250514"):
-        self._model = model
+    def __init__(self, model: str | None = None):
+        self._model = model if model is not None else settings.llm_model_default
         self._client = None  # Lazy init to avoid import error if not needed
 
     def _get_client(self):

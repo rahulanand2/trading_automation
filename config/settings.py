@@ -76,6 +76,14 @@ class Settings:
     telegram_chat_id: str = field(default_factory=lambda: os.getenv("TELEGRAM_CHAT_ID", ""))
     log_level: str = field(default_factory=lambda: os.getenv("LOG_LEVEL", "INFO"))
 
+    # -- LLM models -----------------------------------------------------------------
+    llm_model_default: str = field(
+        default_factory=lambda: os.getenv("LLM_MODEL_DEFAULT") or "claude-sonnet-4-20250514"
+    )
+    llm_model_opus: str = field(
+        default_factory=lambda: os.getenv("LLM_MODEL_OPUS") or "claude-opus-4-20250514"
+    )
+
     # ── Override flags ─────────────────────────────────────────────────────────
     override_drawdown_halt: bool = field(
         default_factory=lambda: os.getenv("OVERRIDE_DRAWDOWN_HALT", "False").lower() == "true"
