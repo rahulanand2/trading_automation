@@ -29,6 +29,7 @@ from typing import Optional
 
 import aiohttp
 
+from config.settings import settings
 from brain.information_edge.prompts import REGIME_DETECTION_PROMPT
 
 log = logging.getLogger("regime_detector")
@@ -115,8 +116,8 @@ class RegimeDetector:
         print(regime.regime)  # "RISK_OFF"
     """
 
-    def __init__(self, model: str = "claude-sonnet-4-20250514", use_claude: bool = True):
-        self._model = model
+    def __init__(self, model: str | None = None, use_claude: bool = True):
+        self._model = model if model is not None else settings.llm_model_default
         self._use_claude = use_claude
         self._client = None
         # -inf means "never broadcast", so the first should_broadcast() is True.
