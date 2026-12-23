@@ -72,7 +72,7 @@ class BacktestEngine:
 
         # Shift signals by 1 bar: signal at bar N executes at bar N+1 open
         signals_df["execution_price"] = signals_df["open"].shift(-1)
-        signals_df["execution_time"] = signals_df.index.to_series().shift(-1).values
+        signals_df["execution_time"] = signals_df.index.to_series().shift(-1)
         signals_df = signals_df.dropna(subset=["execution_price"])
 
         trades_df = self._simulate_trades(signals_df)
