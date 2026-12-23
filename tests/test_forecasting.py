@@ -12,12 +12,23 @@ import math
 import random
 import tempfile
 import time
+from contextlib import closing, contextmanager
 from pathlib import Path
 
 import pytest
 
 
 # ── Helpers ────────────────────────────────────────────────────────────
+
+@contextmanager
+def _temporary_store():
+    from data.historical_store import HistoricalStore
+
+    # Windows cannot remove the temporary directory while SQLite holds the file.
+    with tempfile.TemporaryDirectory() as directory:
+        with closing(HistoricalStore(Path(directory) / "test.db")) as store:
+            yield store
+
 
 def _make_candles(n=200, start_price=1.0, start_ts=1700000000, interval_s=3600):
     """Generate n synthetic OHLCV candle dicts."""
@@ -47,9 +58,7 @@ def _make_candles(n=200, start_price=1.0, start_ts=1700000000, interval_s=3600):
 class TestHistoricalStore:
 
     def test_write_and_read_roundtrip(self):
-        from data.historical_store import HistoricalStore
-        with tempfile.TemporaryDirectory() as d:
-            store = HistoricalStore(Path(d) / "test.db")
+        with _temporary_store() as store:
             candles = _make_candles(200)
 
             inserted = store.insert_candles("TEST-USD", candles, "ONE_HOUR")
@@ -61,9 +70,7 @@ class TestHistoricalStore:
             assert read_back[0]["ts"] < read_back[-1]["ts"]
 
     def test_duplicate_insert_ignored(self):
-        from data.historical_store import HistoricalStore
-        with tempfile.TemporaryDirectory() as d:
-            store = HistoricalStore(Path(d) / "test.db")
+        with _temporary_store() as store:
             candles = _make_candles(100)
             store.insert_candles("TEST-USD", candles, "ONE_HOUR")
 
@@ -74,9 +81,7 @@ class TestHistoricalStore:
             assert store.get_candle_count("TEST-USD", "ONE_HOUR") == 100
 
     def test_last_timestamp(self):
-        from data.historical_store import HistoricalStore
-        with tempfile.TemporaryDirectory() as d:
-            store = HistoricalStore(Path(d) / "test.db")
+        with _temporary_store() as store:
             candles = _make_candles(50, start_ts=1700000000)
 
             store.insert_candles("X-USD", candles, "ONE_HOUR")
@@ -84,15 +89,12 @@ class TestHistoricalStore:
             assert last_ts == 1700000000 + 49 * 3600
 
     def test_last_timestamp_none_for_unknown_pair(self):
-        from data.historical_store import HistoricalStore
-        with tempfile.TemporaryDirectory() as d:
-            store = HistoricalStore(Path(d) / "test.db")
+        with _temporary_store() as store:
             assert store.get_last_timestamp("NOPE-USD", "ONE_HOUR") is None
 
     def test_gap_detection(self):
-        from data.historical_store import HistoricalStore, GRANULARITY_SECONDS
-        with tempfile.TemporaryDirectory() as d:
-            store = HistoricalStore(Path(d) / "test.db")
+        from data.historical_store import GRANULARITY_SECONDS
+        with _temporary_store() as store:
 
             # Insert data ending 48 hours ago
             base_ts = int(time.time()) - 48 * 3600
@@ -109,18 +111,14 @@ class TestHistoricalStore:
             assert gap_s > interval * 1.5, "Gap should be detected"
 
     def test_get_all_pairs(self):
-        from data.historical_store import HistoricalStore
-        with tempfile.TemporaryDirectory() as d:
-            store = HistoricalStore(Path(d) / "test.db")
+        with _temporary_store() as store:
             store.insert_candles("A-USD", _make_candles(5), "ONE_HOUR")
             store.insert_candles("B-USD", _make_candles(5), "ONE_HOUR")
             pairs = store.get_all_pairs("ONE_HOUR")
             assert set(pairs) == {"A-USD", "B-USD"}
 
     def test_model_performance_tracking(self):
-        from data.historical_store import HistoricalStore
-        with tempfile.TemporaryDirectory() as d:
-            store = HistoricalStore(Path(d) / "test.db")
+        with _temporary_store() as store:
             store.record_model_performance("LSTM", "BTC-USD", True, 0.01)
             store.record_model_performance("LSTM", "BTC-USD", False, 0.02)
 
@@ -128,9 +126,7 @@ class TestHistoricalStore:
             assert 0 <= acc <= 1
 
     def test_before_ts_filter(self):
-        from data.historical_store import HistoricalStore
-        with tempfile.TemporaryDirectory() as d:
-            store = HistoricalStore(Path(d) / "test.db")
+        with _temporary_store() as store:
             candles = _make_candles(100, start_ts=1700000000)
             store.insert_candles("T-USD", candles, "ONE_HOUR")
 
@@ -141,9 +137,7 @@ class TestHistoricalStore:
                 assert c["ts"] <= mid_ts
 
     def test_multiple_granularities(self):
-        from data.historical_store import HistoricalStore
-        with tempfile.TemporaryDirectory() as d:
-            store = HistoricalStore(Path(d) / "test.db")
+        with _temporary_store() as store:
             candles_1h = _make_candles(10, interval_s=3600)
             candles_15m = _make_candles(10, interval_s=900)
             store.insert_candles("M-USD", candles_1h, "ONE_HOUR")
@@ -152,9 +146,7 @@ class TestHistoricalStore:
             assert store.get_candle_count("M-USD", "FIFTEEN_MINUTE") == 10
 
     def test_iso_timestamp_parsing(self):
-        from data.historical_store import HistoricalStore
-        with tempfile.TemporaryDirectory() as d:
-            store = HistoricalStore(Path(d) / "test.db")
+        with _temporary_store() as store:
             candles = [
                 {"start": "2024-03-01T12:00:00Z", "open": 1, "high": 1.01,
                  "low": 0.99, "close": 1.005, "volume": 100},
@@ -254,10 +246,8 @@ class TestFeatureBuilder:
 class TestCandleWriter:
 
     def test_on_candle_closed_persists(self):
-        from data.historical_store import HistoricalStore
         from data.candle_writer import CandleWriter
-        with tempfile.TemporaryDirectory() as d:
-            store = HistoricalStore(Path(d) / "test.db")
+        with _temporary_store() as store:
             writer = CandleWriter(store=store)
 
             candle = {"ts": 1700000000, "open": 1.0, "high": 1.01,
@@ -267,10 +257,8 @@ class TestCandleWriter:
 
     def test_retrain_trigger_count(self):
         """Without ensemble, _new_counts just accumulates. With ensemble it resets."""
-        from data.historical_store import HistoricalStore
         from data.candle_writer import CandleWriter
-        with tempfile.TemporaryDirectory() as d:
-            store = HistoricalStore(Path(d) / "test.db")
+        with _temporary_store() as store:
             writer = CandleWriter(store=store)  # No ensemble
 
             for i in range(5):
