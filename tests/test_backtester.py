@@ -160,6 +160,24 @@ def test_signal_delay_enforced(processed_df):
         )
 
 
+def test_next_bar_execution_keeps_timezone(processed_df, monkeypatch):
+    data = processed_df.copy()
+    data.index = data.index.tz_convert("Asia/Kolkata")
+    engine = BacktestEngine(AlwaysBuyStrategy(), data)
+    simulate = engine._simulate_trades
+
+    def check_execution(bars):
+        # The final signal has no next bar, so it cannot be executed.
+        pd.testing.assert_index_equal(bars.index, data.index[:-1])
+        pd.testing.assert_index_equal(
+            pd.DatetimeIndex(bars["execution_time"]), data.index[1:], check_names=False
+        )
+        return simulate(bars)
+
+    monkeypatch.setattr(engine, "_simulate_trades", check_execution)
+    engine.run()
+
+
 def test_execution_price_is_next_bar_open(processed_df):
     """Signals_df must have execution_price = bar N+1 open (after shift)."""
     strategy = RSIMeanReversion()
